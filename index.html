@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Мой Плеер</title>
+  <style>
+    :root {
+      --bg-top: #1a162b;
+      --bg-bottom: #0e0e12;
+      --card: #1c1c26;
+      --item: #181820;
+      --item-active: #28223e;
+      --accent: #7c4dff;
+      --accent-light: #9e7bff;
+      --text: #ffffff;
+      --muted: #8e8e9c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 45%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .add-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .add-btn:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .player-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .cover {
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      background: rgba(124, 77, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      color: var(--accent-light);
+      margin-bottom: 12px;
+    }
+
+    .track-title {
+      font-size: 18px;
+      font-weight: 600;
+      text-align: center;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 14px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-light);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      margin-top: 14px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn.active {
+      color: var(--accent-light);
+      background: rgba(124, 77, 255, 0.14);
+    }
+
+    .icon-btn.main-step {
+      color: var(--text);
+      font-size: 26px;
+    }
+
+    .play-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 26px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .play-btn:active {
+      transform: scale(0.96);
+    }
+
+    .status-msg {
+      font-size: 12px;
+      color: #ff8a9b;
+      text-align: center;
+      min-height: 16px;
+      margin-top: 8px;
+    }
+
+    .playlist-header {
+      font-size: 15px;
+      font-weight: 600;
+      color: #cfcfd9;
+      margin-bottom: 4px;
+    }
+
+    .playlist {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 24px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 36px 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 16px;
+    }
+
+    .track-item {
+      background: var(--item);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .track-item.active {
+      background: var(--item-active);
+      border: 1px solid rgba(158, 123, 255, 0.35);
+    }
+
+    .track-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .track-badge {
+      color: var(--accent-light);
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .track-name {
+      font-size: 14px;
+      color: #e6e6f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .del-btn:hover {
+      color: #ff6b81;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1 class="title">Мой Плеер</h1>
+      <button class="add-btn" id="addBtn" type="button">
+        <span>+</span>
+        <span>Добавить</span>
+      </button>
+      <input id="fileInput" type="file" accept="audio/*" multiple />
+    </div>
+
+    <div class="player-card">
+      <div class="cover" id="coverIcon">♪</div>
+      <div class="track-title" id="currentTitle">Трек не выбран</div>
+
+      <div class="progress-wrap">
+        <input id="seekBar" type="range" min="0" max="1000" value="0" disabled />
+        <div class="time-row">
+          <span id="currentTime">00:00</span>
+          <span id="totalTime">00:00</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="icon-btn" id="shuffleBtn" type="button" title="Перемешать">⇄</button>
+        <button class="icon-btn main-step" id="prevBtn" type="button" title="Назад">⏮</button>
+        <button class="play-btn" id="playBtn" type="button" title="Пуск/Пауза">▶</button>
+        <button class="icon-btn main-step" id="nextBtn" type="button" title="Вперёд">⏭</button>
+        <button class="icon-btn" id="repeatBtn" type="button" title="Повтор">🔁</button>
+      </div>
+
+      <div class="status-msg" id="statusMsg"></div>
+    </div>
+
+    <div>
+      <div class="playlist-header" id="playlistCount">Плейлист (0)</div>
+      <div class="playlist" id="playlistEl">
+        <div class="empty">Нажми «Добавить», чтобы выбрать треки с устройства</div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audio"></audio>
+
+  <script>
+    const audio = document.getElementById("audio");
+    const addBtn = document.getElementById("addBtn");
+    const fileInput = document.getElementById("fileInput");
+    const currentTitleEl = document.getElementById("currentTitle");
+    const coverIconEl = document.getElementById("coverIcon");
+    const seekBar = document.getElementById("seekBar");
+    const currentTimeEl = document.getElementById("currentTime");
+    const totalTimeEl = document.getElementById("totalTime");
+    const playBtn = document.getElementById("playBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const repeatBtn = document.getElementById("repeatBtn");
+    const playlistEl = document.getElementById("playlistEl");
+    const playlistCountEl = document.getElementById("playlistCount");
+    const statusMsgEl = document.getElementById("statusMsg");
+
+    let tracks = [];
+    let currentIndex = -1;
+    let isShuffle = false;
+    let repeatOne = false;
+    let isSeeking = false;
+
+    function setStatus(text = "") {
+      statusMsgEl.textContent = text;
+    }
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "00:00";
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
+    function cleanName(fileName) {
+      return fileName.replace(/\.[^/.]+$/, "") || "Без названия";
+    }
+
+    function updateMediaSession() {
+      if (!("mediaSession" in navigator)) return;
+      const track = tracks[currentIndex];
+      if (!track) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title
+      });
+    }
+
+    function renderPlaylist() {
+      playlistCountEl.textContent = `Плейлист (${tracks.length})`;
+      if (tracks.length === 0) {
+        playlistEl.innerHTML = `<div class="empty">Нажми «Добавить», чтобы выбрать треки с устройства</div>`;
+        return;
+      }
+
+      playlistEl.innerHTML = "";
+      tracks.forEach((track, idx) => {
+        const item = document.createElement("div");
+        item.className = `track-item ${idx === currentIndex ? "active" : ""}`;
+
+        const main = document.createElement("div");
+        main.className = "track-main";
+
+        const badge = document.createElement("span");
+        badge.className = "track-badge";
+        badge.textContent = idx === currentIndex && !audio.paused ? "▶" : "♫";
+
+        const name = document.createElement("span");
+        name.className = "track-name";
+        name.textContent = track.title;
+
+        main.appendChild(badge);
+        main.appendChild(name);
+
+        const del = document.createElement("button");
+        del.className = "del-btn";
+        del.type = "button";
+        del.title = "Удалить";
+        del.textContent = "✕";
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removeTrack(idx);
+        });
+
+        item.appendChild(main);
+        item.appendChild(del);
+
+        item.addEventListener("click", () => {
+          playTrack(idx);
+        });
+
+        playlistEl.appendChild(item);
+      });
+    }
+
+    function startPlayback() {
+      setStatus("");
+      audio.play().catch((err) => {
+        setStatus(`Не удалось запустить: ${err?.message || "ошибка воспроизведения"}`);
+      });
+    }
+
+    function loadTrack(index, autoPlay = false) {
+      setStatus("");
+      if (index < 0 || index >= tracks.length) {
+        currentIndex = -1;
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        currentTitleEl.textContent = "Трек не выбран";
+        currentTimeEl.textContent = "00:00";
+        totalTimeEl.textContent = "00:00";
+        seekBar.value = 0;
+        seekBar.disabled = true;
+        playBtn.textContent = "▶";
+        coverIconEl.textContent = "♪";
+        renderPlaylist();
+        return;
+      }
+
+      currentIndex = index;
+      const track = tracks[index];
+      audio.src = track.url;
+      audio.load();
+      currentTitleEl.textContent = track.title;
+      seekBar.disabled = false;
+      seekBar.value = 0;
+      currentTimeEl.textContent = "00:00";
+      updateMediaSession();
+      renderPlaylist();
+
+      if (autoPlay) {
+        startPlayback();
+      }
+    }
+
+    function playTrack(index) {
+      if (index === currentIndex && audio.getAttribute("src")) {
+        if (audio.paused) {
+          startPlayback();
+        } else {
+          audio.pause();
+        }
+        return;
+      }
+      loadTrack(index, true);
+    }
+
+    function getNextIndex() {
+      if (tracks.length === 0) return -1;
+      if (tracks.length === 1) return 0;
+      if (isShuffle) {
+        let next = Math.floor(Math.random() * tracks.length);
+        if (next === currentIndex) {
+          next = (currentIndex + 1) % tracks.length;
+        }
+        return next;
+      }
+      return (currentIndex + 1) % tracks.length;
+    }
+
+    function getPrevIndex() {
+      if (tracks.length === 0) return -1;
+      if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+        return currentIndex;
+      }
+      return (currentIndex - 1 + tracks.length) % tracks.length;
+    }
+
+    function removeTrack(index) {
+      const removed = tracks[index];
+      if (removed?.url) {
+        URL.revokeObjectURL(removed.url);
+      }
+      tracks.splice(index, 1);
+
+      if (tracks.length === 0) {
+        loadTrack(-1, false);
+        return;
+      }
+
+      if (index < currentIndex) {
+        currentIndex -= 1;
+        renderPlaylist();
+      } else if (index === currentIndex) {
+        const nextIdx = Math.min(index, tracks.length - 1);
+        loadTrack(nextIdx, !audio.paused);
+      } else {
+        renderPlaylist();
+      }
+    }
+
+    addBtn.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      const wasEmpty = tracks.length === 0;
+      const newItems = files.map((file) => ({
+        title: cleanName(file.name),
+        url: URL.createObjectURL(file)
+      }));
+
+      tracks.push(...newItems);
+      fileInput.value = "";
+
+      if (wasEmpty) {
+        loadTrack(0, true);
+      } else {
+        renderPlaylist();
+      }
+    });
+
+    playBtn.addEventListener("click", () => {
+      if (tracks.length === 0) {
+        setStatus("Сначала нажми «Добавить» и выбери файл");
+        return;
+      }
+      if (currentIndex === -1) {
+        loadTrack(0, true);
+        return;
+      }
+      if (!audio.getAttribute("src")) {
+        loadTrack(currentIndex, true);
+        return;
+      }
+      if (audio.paused) {
+        startPlayback();
+      } else {
+        audio.pause();
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (tracks.length === 0) return;
+      const prev = getPrevIndex();
+      if (prev !== currentIndex) {
+        loadTrack(prev, !audio.paused);
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (tracks.length === 0) return;
+      loadTrack(getNextIndex(), !audio.paused);
+    });
+
+    shuffleBtn.addEventListener("click", () => {
+      isShuffle = !isShuffle;
+      shuffleBtn.classList.toggle("active", isShuffle);
+    });
+
+    repeatBtn.addEventListener("click", () => {
+      repeatOne = !repeatOne;
+      repeatBtn.classList.toggle("active", repeatOne);
+      repeatBtn.textContent = repeatOne ? "🔂" : "🔁";
+    });
+
+    seekBar.addEventListener("input", () => {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      isSeeking = true;
+      const previewTime = (Number(seekBar.value) / 1000) * audio.duration;
+      currentTimeEl.textContent = formatTime(previewTime);
+    });
+
+    seekBar.addEventListener("change", () => {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      audio.currentTime = (Number(seekBar.value) / 1000) * audio.duration;
+      isSeeking = false;
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      totalTimeEl.textContent = formatTime(audio.duration);
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      if (isSeeking || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      currentTimeEl.textContent = formatTime(audio.currentTime);
+      seekBar.value = Math.round((audio.currentTime / audio.duration) * 1000);
+    });
+
+    audio.addEventListener("play", () => {
+      setStatus("");
+      playBtn.textContent = "❚❚";
+      coverIconEl.textContent = "♫";
+      renderPlaylist();
+    });
+
+    audio.addEventListener("pause", () => {
+      playBtn.textContent = "▶";
+      coverIconEl.textContent = "♪";
+      renderPlaylist();
+    });
+
+    audio.addEventListener("error", () => {
+      const code = audio.error?.code;
+      setStatus(`Ошибка аудиофайла (код ${code || "?"}). Возможно, формат не поддерживается.`);
+      playBtn.textContent = "▶";
+      coverIconEl.textContent = "♪";
+      renderPlaylist();
+    });
+
+    audio.addEventListener("ended", () => {
+      if (repeatOne) {
+        audio.currentTime = 0;
+        startPlayback();
+        return;
+      }
+      const next = getNextIndex();
+      if (next !== -1) {
+        loadTrack(next, true);
+      }
+    });
+
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.setActionHandler("play", () => startPlayback());
+      navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+      navigator.mediaSession.setActionHandler("previoustrack", () => prevBtn.click());
+      navigator.mediaSession.setActionHandler("nexttrack", () => nextBtn.click());
+    }
+  </script>
+</body>
+</html>
